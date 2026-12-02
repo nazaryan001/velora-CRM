@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="hy">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Velora Cleaning — Պատվերների և Ֆինանսների Հաշվառում</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans Armenian & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Armenian:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans Armenian"', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        velora: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            200: '#bae6fd',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Noto Sans Armenian', 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .fade-in {
+            animation: fadeIn 0.2s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased pb-16">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Top Navigation Header -->
+    <header class="bg-gradient-to-r from-velora-900 via-velora-800 to-cyan-800 text-white shadow-lg sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-sm flex items-center justify-center border border-white/20 shadow-inner">
+                    <i class="fa-solid fa-sparkles text-cyan-300 text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold tracking-tight leading-tight">Velora Cleaning</h1>
+                    <p id="storage-status-text" class="text-xs text-cyan-200">Պատվերների, ծախսերի և զուտ շահույթի հաշվառում</p>
+                </div>
+            </div>
+
+            <!-- Action Controls: Excel/CSV, Backup JSON, Reset All -->
+            <div class="flex items-center gap-2 flex-wrap">
+                <button type="button" onclick="exportCSV()" class="bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-medium px-3 py-2 rounded-xl transition flex items-center gap-1.5 border border-white/15 cursor-pointer">
+                    <i class="fa-solid fa-file-excel text-emerald-300"></i>
+                    <span>Excel / CSV</span>
+                </button>
+
+                <div class="relative inline-block">
+                    <button type="button" onclick="toggleBackupMenu(event)" class="bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-medium px-3 py-2 rounded-xl transition flex items-center gap-1.5 border border-white/15 cursor-pointer">
+                        <i class="fa-solid fa-database text-cyan-200"></i>
+                        <span>Պահուստ (JSON)</span>
+                        <i class="fa-solid fa-chevron-down text-[10px]"></i>
+                    </button>
+                    <div id="backup-menu" class="hidden absolute right-0 mt-2 w-60 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 text-slate-700 z-40">
+                        <button type="button" onclick="exportJSON()" class="w-full text-left px-4 py-2.5 text-sm hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer">
+                            <i class="fa-solid fa-download text-velora-600 w-4"></i>
+                            <span>Արտահանել պահուստ (JSON)</span>
+                        </button>
+                        <label class="w-full text-left px-4 py-2.5 text-sm hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer">
+                            <i class="fa-solid fa-upload text-emerald-600 w-4"></i>
+                            <span>Ներմուծել պահուստ (JSON)</span>
+                            <input type="file" id="import-json-input" accept=".json,application/json" class="hidden" onchange="importJSON(event)">
+                        </label>
+                    </div>
+                </div>
+
+                <button type="button" onclick="openResetModal()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shadow-sm cursor-pointer">
+                    <i class="fa-solid fa-trash-can"></i>
+                    <span>Մաքրել ամբողջը</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
+
+        <!-- Period Filter Bar -->
+        <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-2 text-sm font-semibold text-slate-700">
+                <i class="fa-regular fa-calendar-check text-velora-600 text-base"></i>
+                <span>Ժամանակահատված՝</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="setPeriod('thisMonth')" id="btn-thisMonth" class="period-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition bg-velora-600 text-white cursor-pointer">Այս ամիս</button>
+                <button type="button" onclick="setPeriod('lastMonth')" id="btn-lastMonth" class="period-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer">Անցած ամիս</button>
+                <button type="button" onclick="setPeriod('all')" id="btn-all" class="period-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer">Բոլորը</button>
+            </div>
+        </section>
+
+        <!-- Financial KPI Cards -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- 1. Completed Revenue -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Ընդհանուր եկամուտ (Կատարված)</p>
+                        <h3 id="kpi-revenue" class="text-2xl font-bold text-slate-900 mt-1.5">0 դրամ</h3>
+                        <p id="kpi-completed-count" class="text-xs text-emerald-600 font-medium mt-1">0 կատարված պատվեր</p>
+                    </div>
+                    <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg shrink-0">
+                        <i class="fa-solid fa-sack-dollar"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Pending Amount -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Սպասվող գումար</p>
+                        <h3 id="kpi-pending" class="text-2xl font-bold text-slate-900 mt-1.5">0 դրամ</h3>
+                        <p id="kpi-pending-count" class="text-xs text-amber-600 font-medium mt-1">0 սպասվող պատվեր</p>
+                    </div>
+                    <div class="w-11 h-11 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg shrink-0">
+                        <i class="fa-solid fa-clock"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Expenses -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Ծախսեր</p>
+                        <h3 id="kpi-expenses" class="text-2xl font-bold text-rose-600 mt-1.5">0 դրամ</h3>
+                        <p id="kpi-expenses-count" class="text-xs text-slate-500 font-medium mt-1">0 գրանցված ծախս</p>
+                    </div>
+                    <div class="w-11 h-11 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center text-lg shrink-0">
+                        <i class="fa-solid fa-receipt"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. Net Profit -->
+            <div class="bg-gradient-to-br from-velora-800 to-cyan-700 text-white rounded-2xl p-5 shadow-md">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-xs font-semibold text-cyan-100 uppercase tracking-wider">Զուտ շահույթ</p>
+                        <h3 id="kpi-profit" class="text-2xl font-bold mt-1.5">0 դրամ</h3>
+                        <p class="text-xs text-cyan-100 mt-1">Կատարված եկամուտ − Ծախսեր</p>
+                    </div>
+                    <div class="w-11 h-11 rounded-2xl bg-white/15 text-white flex items-center justify-center text-lg shrink-0">
+                        <i class="fa-solid fa-chart-line"></i>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Smart WhatsApp Paste & Auto-Parser + Editable Order Form -->
+        <section class="bg-white rounded-2xl shadow-sm border border-velora-200 overflow-hidden">
+            <div class="bg-gradient-to-r from-emerald-50 via-teal-50 to-cyan-50 px-5 py-4 border-b border-emerald-100 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center text-xl shadow-sm">
+                        <i class="fa-brands fa-whatsapp"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-slate-800">Խելացի ներմուծում WhatsApp-ից</h2>
+                        <p class="text-xs text-slate-600">Տեղադրեք WhatsApp-ի պատվերի տեքստը (կառուցվածքային կամ ազատ ոճով՝ հայերեն, ռուսերեն, անգլերեն) և վերլուծեք</p>
+                    </div>
+                </div>
+                <button type="button" onclick="copyOrderTemplate()" class="bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs sm:text-sm font-medium px-3.5 py-2 rounded-xl transition flex items-center gap-2 shadow-sm cursor-pointer">
+                    <i class="fa-regular fa-copy"></i>
+                    <span>Պատճենել ձևանմուշը</span>
+                </button>
+            </div>
+
+            <div class="p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <!-- Left Column: WhatsApp Raw Text Paste -->
+                <div class="lg:col-span-5 flex flex-col gap-3">
+                    <div class="flex items-center justify-between">
+                        <label for="whatsapp-raw" class="text-xs font-bold text-slate-600 uppercase tracking-wide">
+                            1. WhatsApp հաղորդագրության տեքստը
+                        </label>
+                        <button type="button" onclick="clearWhatsAppInput()" class="text-xs text-slate-400 hover:text-slate-700 underline cursor-pointer">
+                            Մաքրել տեքստը
+                        </button>
+                    </div>
+
+                    <textarea id="whatsapp-raw" rows="7" placeholder="Տեղադրեք WhatsApp-ից պատճենած հաղորդագրությունը այստեղ...
+Օրինակ՝
+Անուն՝ Արմեն Սարգսյան
+Հեռախոս՝ 099 12 34 56
+Հասցե՝ Երևան, Կոմիտաս 45
+Ամսաթիվ՝ 05.12.2026
+Ժամ՝ 14:30
+Պատվեր՝ 1 բազմոց, 2 բազկաթոռ, 4 աթոռ" class="w-full rounded-xl border border-slate-300 p-3.5 text-sm focus:ring-2 focus:ring-velora-500 focus:border-velora-500 outline-none transition bg-slate-50/70 resize-none"></textarea>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <button type="button" onclick="pasteWhatsAppText()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold py-2.5 px-3 rounded-xl text-xs sm:text-sm transition flex items-center justify-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-paste text-velora-600"></i>
+                            <span>Տեղադրել (Paste)</span>
+                        </button>
+                        <button type="button" onclick="parseWhatsAppMessage()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-3 rounded-xl text-xs sm:text-sm transition flex items-center justify-center gap-2 shadow-sm cursor-pointer">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                            <span>Վերլուծել տեքստը</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right Column: Editable Order Fields -->
+                <form id="order-form" onsubmit="handleOrderSubmit(event)" class="lg:col-span-7 bg-slate-50/80 rounded-2xl p-4 border border-slate-200/80 space-y-3.5">
+                    <div class="flex items-center justify-between">
+                        <span id="order-form-heading" class="text-xs font-bold text-velora-700 uppercase tracking-wide">
+                            2. Ստուգեք/խմբագրեք դաշտերը և ավելացրեք պատվերը
+                        </span>
+                        <input type="hidden" id="edit-order-id" value="">
+                        <button type="button" id="cancel-edit-order-btn" onclick="resetOrderForm()" class="hidden text-xs text-rose-600 hover:underline font-semibold cursor-pointer">
+                            Չեղարկել խմբագրումը
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label for="ord-name" class="block text-xs font-medium text-slate-600 mb-1">Անուն *</label>
+                            <input type="text" id="ord-name" required placeholder="Հաճախորդի անունը" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-velora-500 outline-none">
+                        </div>
+                        <div>
+                            <label for="ord-phone" class="block text-xs font-medium text-slate-600 mb-1">Հեռախոս *</label>
+                            <input type="text" id="ord-phone" required placeholder="Օր․ 099 12 34 56" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-velora-500 outline-none">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="sm:col-span-2">
+                            <label for="ord-address" class="block text-xs font-medium text-slate-600 mb-1">Հասցե</label>
+                            <input type="text" id="ord-address" placeholder="Օր․ Երևան, Աշտարակ, Ագարակ..." class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-velora-500 outline-none">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label for="ord-date" class="block text-xs font-medium text-slate-600 mb-1">Ամսաթիվ *</label>
+                                <input type="date" id="ord-date" required class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-velora-500 outline-none">
+                            </div>
+                            <div>
+                                <label for="ord-time" class="block text-xs font-medium text-slate-600 mb-1">Ժամ</label>
+                                <input type="time" id="ord-time" value="12:00" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-velora-500 outline-none">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                        <div class="sm:col-span-6">
+                            <label for="ord-items" class="block text-xs font-medium text-slate-600 mb-1">Պատվեր (իրեր) *</label>
+                            <input type="text" id="ord-items" required placeholder="Օր․ Բազմոց (1), Բազկաթոռ (2), Աթոռ (4)" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-velora-500 outline-none">
+                        </div>
+                        <div class="sm:col-span-3">
+                            <label for="ord-amount" class="block text-xs font-medium text-slate-600 mb-1">Գումար (դրամ) *</label>
+                            <input type="number" id="ord-amount" required min="0" step="50" placeholder="0" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-slate-900 focus:ring-2 focus:ring-velora-500 outline-none">
+                        </div>
+                        <div class="sm:col-span-3">
+                            <label for="ord-status" class="block text-xs font-medium text-slate-600 mb-1">Կարգավիճակ</label>
+                            <select id="ord-status" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs sm:text-sm font-medium focus:ring-2 focus:ring-velora-500 outline-none">
+                                <option value="pending">Սպասվող</option>
+                                <option value="completed">Կատարված</option>
+                                <option value="cancelled">Չեղարկված</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end pt-1">
+                        <button type="submit" class="bg-velora-600 hover:bg-velora-700 text-white font-semibold px-5 py-2.5 rounded-xl text-sm transition shadow-sm flex items-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-plus"></i>
+                            <span id="order-submit-label">Ավելացնել պատվերը</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- Orders Table Section -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 bg-slate-50/60 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-solid fa-clipboard-list text-velora-600 text-lg"></i>
+                    <h2 class="text-base sm:text-lg font-bold text-slate-800">Պատվերների աղյուսակ</h2>
+                    <span id="orders-count-badge" class="bg-velora-100 text-velora-800 text-xs font-bold px-2.5 py-0.5 rounded-full">0</span>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="relative">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                        <input type="text" id="order-search" oninput="renderOrders()" placeholder="Որոնել..." class="pl-8 pr-3 py-1.5 rounded-xl border border-slate-300 text-xs sm:text-sm bg-white focus:ring-2 focus:ring-velora-500 outline-none w-44 sm:w-56">
+                    </div>
+                    <select id="order-status-filter" onchange="renderOrders()" class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs sm:text-sm bg-white focus:ring-2 focus:ring-velora-500 outline-none">
+                        <option value="all">Բոլոր կարգավիճակները</option>
+                        <option value="pending">Սպասվող</option>
+                        <option value="completed">Կատարված</option>
+                        <option value="cancelled">Չեղարկված</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
+                            <th class="py-3.5 px-4 font-semibold">Անուն</th>
+                            <th class="py-3.5 px-4 font-semibold">Հեռախոս</th>
+                            <th class="py-3.5 px-4 font-semibold">Հասցե</th>
+                            <th class="py-3.5 px-4 font-semibold">Ամսաթիվ/Ժամ</th>
+                            <th class="py-3.5 px-4 font-semibold">Պատվեր (իրեր)</th>
+                            <th class="py-3.5 px-4 font-semibold">Գումար (դրամ)</th>
+                            <th class="py-3.5 px-4 font-semibold">Կարգավիճակ</th>
+                            <th class="py-3.5 px-4 font-semibold text-right">Գործողություններ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="orders-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+                </table>
+            </div>
+
+            <div id="orders-empty-state" class="hidden py-12 text-center px-4">
+                <div class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto text-2xl mb-3">
+                    <i class="fa-regular fa-folder-open"></i>
+                </div>
+                <p class="text-slate-600 font-semibold">Պատվերներ չկան</p>
+                <p class="text-xs text-slate-400 mt-1">Աղյուսակը դատարկ է։ Տեղադրեք WhatsApp-ի հաղորդագրությունը վերևում՝ նոր պատվեր ավելացնելու համար։</p>
+            </div>
+        </section>
+
+        <!-- Expenses Section -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 bg-rose-50/40 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-solid fa-wallet text-rose-600 text-lg"></i>
+                    <h2 class="text-base sm:text-lg font-bold text-slate-800">Ծախսերի հաշվառում</h2>
+                    <span id="expenses-count-badge" class="bg-rose-100 text-rose-800 text-xs font-bold px-2.5 py-0.5 rounded-full">0</span>
+                </div>
+            </div>
+
+            <div class="p-5 space-y-5">
+                <!-- Add Expense Form -->
+                <form id="expense-form" onsubmit="handleExpenseSubmit(event)" class="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                    <div class="sm:col-span-4">
+                        <label for="exp-desc" class="block text-xs font-medium text-slate-600 mb-1">Նկարագրություն *</label>
+                        <input type="text" id="exp-desc" required placeholder="Օր․ Բծահանող նյութ, վառելիք..." class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-rose-500 outline-none">
+                    </div>
+
+                    <div class="sm:col-span-3">
+                        <label for="exp-category" class="block text-xs font-medium text-slate-600 mb-1">Կատեգորիա</label>
+                        <select id="exp-category" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-rose-500 outline-none">
+                            <option value="Նյութեր">Նյութեր</option>
+                            <option value="Վառելիք">Վառելիք</option>
+                            <option value="Գովազդ">Գովազդ</option>
+                            <option value="Այլ">Այլ</option>
+                        </select>
+                    </div>
+
+                    <div class="sm:col-span-2">
+                        <label for="exp-amount" class="block text-xs font-medium text-slate-600 mb-1">Գումար (դրամ) *</label>
+                        <input type="number" id="exp-amount" required min="1" step="50" placeholder="0" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-bold text-slate-900 focus:ring-2 focus:ring-rose-500 outline-none">
+                    </div>
+
+                    <div class="sm:col-span-3 flex gap-2">
+                        <div class="flex-1">
+                            <label for="exp-date" class="block text-xs font-medium text-slate-600 mb-1">Ամսաթիվ *</label>
+                            <input type="date" id="exp-date" required class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-xs sm:text-sm focus:ring-2 focus:ring-rose-500 outline-none">
+                        </div>
+                        <button type="submit" class="bg-rose-600 hover:bg-rose-700 text-white font-semibold px-4 py-2 rounded-xl text-sm transition flex items-center gap-1.5 shadow-sm h-[38px] self-end cursor-pointer">
+                            <i class="fa-solid fa-plus"></i>
+                            <span>Ավելացնել</span>
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Expenses Table -->
+                <div class="overflow-x-auto border border-slate-200 rounded-2xl">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
+                                <th class="py-3 px-4 font-semibold">Նկարագրություն</th>
+                                <th class="py-3 px-4 font-semibold">Կատեգորիա</th>
+                                <th class="py-3 px-4 font-semibold">Ամսաթիվ</th>
+                                <th class="py-3 px-4 font-semibold">Գումար (դրամ)</th>
+                                <th class="py-3 px-4 font-semibold text-right">Ջնջել</th>
+                            </tr>
+                        </thead>
+                        <tbody id="expenses-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+                    </table>
+                </div>
+
+                <div id="expenses-empty-state" class="hidden py-8 text-center text-slate-500 text-sm">
+                    Ծախսեր գրանցված չեն։
+                </div>
+            </div>
+        </section>
+
+        <!-- Pricing Reference Note -->
+        <section class="bg-slate-800 text-slate-200 rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-calculator text-cyan-400 text-base"></i>
+                <span class="font-semibold text-white">Հիմնական գներ (եթե գումարը տեքստում նշված չէ).</span>
+            </div>
+            <div class="flex flex-wrap gap-2 text-slate-300">
+                <span class="bg-white/10 px-2.5 py-1 rounded-lg">Բազմոց՝ <b>10,000 դրամ</b></span>
+                <span class="bg-white/10 px-2.5 py-1 rounded-lg">Բազկաթոռ՝ <b>4,000 դրամ</b></span>
+                <span class="bg-white/10 px-2.5 py-1 rounded-lg">Աթոռ՝ <b>850 դրամ</b> (700–1,000)</span>
+                <span class="bg-white/10 px-2.5 py-1 rounded-lg">Գորգ՝ ըստ նշված մակերեսի/գնի</span>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Reset Confirmation Modal -->
+    <div id="reset-modal" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 fade-in">
+            <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-xl">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900">Մաքրե՞լ բոլոր պատվերներն ու ծախսերը</h3>
+            <p class="text-sm text-slate-600 leading-relaxed">
+                Այս գործողությունը լիովին կջնջի բոլոր գրանցված պատվերներն ու ծախսերը և կզրոյացնի հաշվեկշիռը։ Նոր օրինակելի տվյալներ <b>չեն</b> ավելացվելու։
+            </p>
+            <div class="flex justify-end gap-2.5 pt-2">
+                <button type="button" onclick="closeResetModal()" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer">
+                    Չեղարկել
+                </button>
+                <button type="button" onclick="confirmResetAll()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white transition cursor-pointer">
+                    Այո, մաքրել ամբողջը
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. SAFE STORAGE WITH FALLBACK (NO SAMPLE DATA EVER SEEDED)
+        // =========================================================================
+        const ORDERS_STORAGE_KEY = 'velora_cleaning_clean_orders_v1';
+        const EXPENSES_STORAGE_KEY = 'velora_cleaning_clean_expenses_v1';
+
+        let memoryStore = {};
+        let storageAvailable = false;
+
+        let orders = [];
+        let expenses = [];
+        let activePeriod = 'thisMonth';
+
+        function checkStorageAvailability() {
+            try {
+                const testKey = '__velora_storage_test__';
+                window.localStorage.setItem(testKey, '1');
+                window.localStorage.removeItem(testKey);
+                storageAvailable = true;
+                document.getElementById('storage-status-text').textContent =
+                    'Պատվերների, ծախսերի և զուտ շահույթի հաշվառում • Պահպանվում է բրաուզերում';
+            } catch (e) {
+                storageAvailable = false;
+                document.getElementById('storage-status-text').textContent =
+                    'Պատվերների, ծախսերի և զուտ շահույթի հաշվառում • Ժամանակավոր հիշողություն (օգտագործեք Պահուստ/JSON)';
+            }
+        }
+
+        function readStorageKey(key) {
+            try {
+                if (storageAvailable) {
+                    return window.localStorage.getItem(key);
+                }
+                return Object.prototype.hasOwnProperty.call(memoryStore, key) ? memoryStore[key] : null;
+            } catch (e) {
+                return Object.prototype.hasOwnProperty.call(memoryStore, key) ? memoryStore[key] : null;
+            }
+        }
+
+        function writeStorageKey(key, value) {
+            memoryStore[key] = value;
+            if (!storageAvailable) return;
+            try {
+                window.localStorage.setItem(key, value);
+            } catch (e) {
+                storageAvailable = false;
+                showToast('Բրաուզերի հիշողությունը սահմանափակ է՝ տվյալները պահվում են ընթացիկ սեսիայում', 'warning');
+            }
+        }
+
+        function loadPersistedData() {
+            const rawOrders = readStorageKey(ORDERS_STORAGE_KEY);
+            const rawExpenses = readStorageKey(EXPENSES_STORAGE_KEY);
+
+            try {
+                const parsedOrders = rawOrders ? JSON.parse(rawOrders) : [];
+                orders = Array.isArray(parsedOrders) ? parsedOrders : [];
+            } catch (e) {
+                orders = [];
+            }
+
+            try {
+                const parsedExpenses = rawExpenses ? JSON.parse(rawExpenses) : [];
+                expenses = Array.isArray(parsedExpenses) ? parsedExpenses : [];
+            } catch (e) {
+                expenses = [];
+            }
+        }
+
+        function persistData() {
+            writeStorageKey(ORDERS_STORAGE_KEY, JSON.stringify(orders));
+            writeStorageKey(EXPENSES_STORAGE_KEY, JSON.stringify(expenses));
+        }
+
+        // =========================================================================
+        // 2. SMART WHATSAPP PASTE & AUTO-PARSER
+        // =========================================================================
+        const ITEM_PRICES = {
+            sofa: {
+                unitPrice: 10000,
+                label: 'Բազմոց',
+                patterns: ['բազմոց', 'դիվան', 'sofa', 'couch', 'диван']
+            },
+            armchair: {
+                unitPrice: 4000,
+                label: 'Բազկաթոռ',
+                patterns: ['բազկաթոռ', 'կրեսլո', 'armchair', 'кресло']
+            },
+            chair: {
+                unitPrice: 850, // Default within 700-1000 AMD range
+                label: 'Աթոռ',
+                patterns: ['աթոռ', 'chair', 'стул']
+            },
+            carpet: {
+                unitPrice: 0, // Calculated if stated in text or edited manually
+                label: 'Գորգ',
+                patterns: ['գորգ', 'carpet', 'rug', 'ковер', 'ковёр']
+            }
+        };
+
+        async function pasteWhatsAppText() {
+            const textarea = document.getElementById('whatsapp-raw');
+            try {
+                if (navigator.clipboard && typeof navigator.clipboard.readText === 'function') {
+                    const text = await navigator.clipboard.readText();
+                    if (text && text.trim().length > 0) {
+                        textarea.value = text;
+                        showToast('Տեքստը տեղադրվեց։ Սեղմեք «Վերլուծել տեքստը» կամ տվյալները կվերլուծվեն', 'info');
+                        parseWhatsAppMessage();
+                        return;
+                    }
+                }
+            } catch (err) {
+                // Fallback to manual paste inside textarea
+            }
+            textarea.focus();
+            showToast('Տեղադրեք տեքստը դաշտում (Paste / Ctrl+V) և սեղմեք «Վերլուծել տեքստը»', 'info');
+        }
+
+        function clearWhatsAppInput() {
+            document.getElementById('whatsapp-raw').value = '';
+        }
+
+        function copyOrderTemplate() {
+            const template = [
+                'Անուն՝ ',
+                'Հեռախոս՝ ',
+                'Հասցե՝ ',
+                'Ամսաթիվ՝ ',
+                'Ժամ՝ ',
+                'Պատվեր՝ ',
+                'Գումար՝ '
+            ].join('\n');
+
+            const helper = document.createElement('textarea');
+            helper.value = template;
+            document.body.appendChild(helper);
+            helper.select();
+            try {
+                document.execCommand('copy');
+                showToast('Ձևանմուշը պատճենվեց', 'success');
+            } catch (e) {
+                showToast('Չհաջողվեց պատճենել ձևանմուշը', 'error');
+            }
+            document.body.removeChild(helper);
+        }
+
+        function parseWhatsAppMessage() {
+            const rawText = document.getElementById('whatsapp-raw').value.trim();
+            if (!rawText) {
+                showToast('Նախ տեղադրեք WhatsApp-ի հաղորդագրության տեքստը', 'warning');
+                return;
+            }
+
+            const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+
+            let name = '';
+            let phone = '';
+            let address = '';
+            let date = getTodayLocalISO();
+            let time = '12:00';
+            let itemsText = '';
+            let explicitAmount = null;
+
+            // Extract phone number (Armenian mobile/landline or international)
+            const phoneRegex = /(?:\+?\d{1,3}[\s\-()]*)?(?:0?\d{2})[\s\-()]*\d{2}[\s\-()]*\d{2}[\s\-()]*\d{2}/;
+            const phoneMatch = rawText.match(phoneRegex);
+            if (phoneMatch) {
+                phone = phoneMatch[0].replace(/\s+/g, ' ').trim();
+            }
+
+            // Extract time (e.g., 14:30, 9:00, ժամը 15:00)
+            const timeRegex = /(?:ժամը?\s*|at\s*|в\s*)?([01]?\d|2[0-3])[:.]([0-5]\d)/i;
+            const timeMatch = rawText.match(timeRegex);
+            if (timeMatch) {
+                time = `${timeMatch[1].padStart(2, '0')}:${timeMatch[2]}`;
+            }
+
+            // Extract date (DD.MM.YYYY, DD/MM/YYYY, YYYY-MM-DD, or "վաղը")
+            const isoDateMatch = rawText.match(/\b(\d{4})[./\-](\d{1,2})[./\-](\d{1,2})\b/);
+            const dmyDateMatch = rawText.match(/\b(\d{1,2})[./\-](\d{1,2})(?:[./\-](\d{2,4}))?\b/);
+            if (isoDateMatch) {
+                const y = isoDateMatch[1];
+                const m = isoDateMatch[2].padStart(2, '0');
+                const d = isoDateMatch[3].padStart(2, '0');
+                date = `${y}-${m}-${d}`;
+            } else if (dmyDateMatch) {
+                const d = dmyDateMatch[1].padStart(2, '0');
+                const m = dmyDateMatch[2].padStart(2, '0');
+                let y = dmyDateMatch[3] ? dmyDateMatch[3] : String(new Date().getFullYear());
+                if (y.length === 2) y = '20' + y;
+                if (Number(m) >= 1 && Number(m) <= 12 && Number(d) >= 1 && Number(d) <= 31) {
+                    date = `${y}-${m}-${d}`;
+                }
+            } else if (/վաղը|tomorrow|завтра/i.test(rawText)) {
+                const tom = new Date();
+                tom.setDate(tom.getDate() + 1);
+                date = toLocalISO(tom);
+            }
+
+            // Parse labeled lines first
+            const unparsedLines = [];
+            for (const line of lines) {
+                const lower = line.toLowerCase();
+
+                if (/^(անուն|անունը|հաճախորդ|name|имя)\s*[:.\-—=]/i.test(lower)) {
+                    name = line.replace(/^[^:.\-—=]+[:.\-—=]\s*/i, '').trim();
+                    continue;
+                }
+                if (/^(հեռախոս|հեռ|համար|phone|tel|тел)\s*[:.\-—=]/i.test(lower)) {
+                    const val = line.replace(/^[^:.\-—=]+[:.\-—=]\s*/i, '').trim();
+                    if (val) phone = val;
+                    continue;
+                }
+                if (/^(հասցե|հասցեն|քաղաք|address|location|адрес)\s*[:.\-—=]/i.test(lower)) {
+                    address = line.replace(/^[^:.\-—=]+[:.\-—=]\s*/i, '').trim();
+                    continue;
+                }
+                if (/^(պատվեր|մաքրվող իրեր|իրեր|ծառայություն|items|order|заказ)\s*[:.\-—=]/i.test(lower)) {
+                    itemsText = line.replace(/^[^:.\-—=]+[:.\-—=]\s*/i, '').trim();
+                    continue;
+                }
+                if (/^(գումար|գին|արժեք|ընդամենը|price|total|amount|сумма|цена)\s*[:.\-—=]/i.test(lower)) {
+                    const val = line.replace(/^[^:.\-—=]+[:.\-—=]\s*/i, '').trim();
+                    const parsedNum = extractCurrencyNumber(val);
+                    if (parsedNum !== null) explicitAmount = parsedNum;
+                    continue;
+                }
+                if (/^(ամսաթիվ|օր|ժամ|date|time|дата|время)\s*[:.\-—=]/i.test(lower)) {
+                    continue;
+                }
+
+                unparsedLines.push(line);
+            }
+
+            // Detect location keywords in freeform text if address wasn't labeled
+            if (!address) {
+                const locationKeywords = [
+                    'երևան', 'ереван', 'yerevan',
+                    'աշտարակ', 'аштарак', 'ashtarak',
+                    'ագարակ', 'агарак', 'agarak',
+                    'աբովյան', 'էջմիածին', 'հրազդան', 'մասիս', 'արտաշատ',
+                    'կոմիտաս', 'արաբկիր', 'կենտրոն', 'մալաթիա', 'շենգավիթ',
+                    'նոր նորք', 'ավան', 'քանաքեռ', 'զեյթուն', 'դավթաշեն', 'էրեբունի',
+                    'փողոց', 'պողոտա', 'թաղամաս', 'շենք', 'բն', 'ул', 'street'
+                ];
+                for (const line of unparsedLines) {
+                    const lowerLine = line.toLowerCase();
+                    if (locationKeywords.some(kw => lowerLine.includes(kw))) {
+                        address = line
+                            .replace(phoneRegex, '')
+                            .replace(/^[,.\-\s]+|[,.\-\s]+$/g, '')
+                            .trim();
+                        break;
+                    }
+                }
+            }
+
+            // Detect items & calculate default price (sofa: 10000, armchair: 4000, chair: 850, carpet: if stated)
+            const itemSource = itemsText || rawText;
+            const detectedItems = [];
+            let calculatedPrice = 0;
+
+            for (const key of Object.keys(ITEM_PRICES)) {
+                const cfg = ITEM_PRICES[key];
+                let matchedPattern = null;
+                let qty = 0;
+
+                for (const pat of cfg.patterns) {
+                    const beforeQty = itemSource.match(new RegExp(`(\\d+)\\s*(?:հատ|հ\\.?|x|\\*)?\\s*${pat}`, 'i'));
+                    const afterQty = itemSource.match(new RegExp(`${pat}\\s*[(:\\-x*]?\\s*(\\d+)`, 'i'));
+                    const wordMatch = itemSource.match(new RegExp(`(?:^|[\\s,.;])${pat}(?:[\\s,.;)(]|$)`, 'i'));
+
+                    if (beforeQty) {
+                        qty = parseInt(beforeQty[1], 10);
+                        matchedPattern = pat;
+                        break;
+                    } else if (afterQty) {
+                        qty = parseInt(afterQty[1], 10);
+                        matchedPattern = pat;
+                        break;
+                    } else if (wordMatch) {
+                        qty = 1;
+                        matchedPattern = pat;
+                        break;
+                    }
+                }
+
+                if (matchedPattern && qty > 0) {
+                    if (key === 'carpet') {
+                        // Check if carpet size (e.g., 6 քմ / 6m2) or price is stated near carpet
+                        const sqmMatch = itemSource.match(new RegExp(`(?:${matchedPattern}[^\\d]{0,15}|\\b)(\\d+(?:[.,]\\d+)?)\\s*(?:քմ|մ2|m2|м2|кв)`, 'i'));
+                        const carpetCostMatch = itemSource.match(new RegExp(`${matchedPattern}[^\\d\\n]{0,20}(\\d[\\d\\s,]{2,})\\s*(?:դրամ|amd|֏|dram)?`, 'i'));
+                        if (carpetCostMatch) {
+                            const cVal = parseInt(carpetCostMatch[1].replace(/[\s,]/g, ''), 10);
+                            if (cVal >= 1000) {
+                                calculatedPrice += cVal;
+                                detectedItems.push(`${cfg.label} (${qty}) — ${cVal.toLocaleString('en-US')} դրամ`);
+                            } else {
+                                detectedItems.push(`${cfg.label} (${qty})`);
+                            }
+                        } else if (sqmMatch) {
+                            const sqm = parseFloat(sqmMatch[1].replace(',', '.'));
+                            const estCarpet = Math.round(sqm * 1000);
+                            calculatedPrice += estCarpet;
+                            detectedItems.push(`${cfg.label} (${qty}, ${sqm} քմ)`);
+                        } else {
+                            detectedItems.push(`${cfg.label} (${qty})`);
+                        }
+                    } else {
+                        calculatedPrice += qty * cfg.unitPrice;
+                        detectedItems.push(`${cfg.label} (${qty})`);
+                    }
+                }
+            }
+
+            if (!itemsText) {
+                if (detectedItems.length > 0) {
+                    itemsText = detectedItems.join(', ');
+                } else {
+                    const fallbackLine = unparsedLines.find(l => l !== address && !phoneRegex.test(l));
+                    if (fallbackLine) itemsText = fallbackLine;
+                }
+            }
+
+            // Detect explicit amount if mentioned with currency or "գումար/գին"
+            if (explicitAmount === null) {
+                const currencyMatch = rawText.match(/(\d[\d\s,]{2,})\s*(?:դրամ|amd|֏|dram)/i);
+                if (currencyMatch) {
+                    explicitAmount = parseInt(currencyMatch[1].replace(/[\s,]/g, ''), 10);
+                }
+            }
+
+            const finalAmount = explicitAmount !== null ? explicitAmount : calculatedPrice;
+
+            // Guess name if not labeled
+            if (!name) {
+                const armNameMatch = rawText.match(/(?:բարև\s*(?:ձեզ)?[,!\s]*)?([Ա-Ֆ][ա-ֆ]{2,16})(?:ն\s+եմ|\s+եմ|[,.\s])/);
+                if (armNameMatch && !['Բարև', 'Ողջույն', 'Հասցե', 'Պատվեր', 'Ամսաթիվ', 'Երևան', 'Աշտարակ', 'Ագարակ'].includes(armNameMatch[1])) {
+                    name = armNameMatch[1];
+                } else if (lines.length > 0) {
+                    const firstCandidate = lines[0]
+                        .replace(phoneRegex, '')
+                        .replace(/բարև\s*ձեզ[,!.\s]*/i, '')
+                        .trim();
+                    if (firstCandidate.length >= 2 && firstCandidate.length <= 30 && !/\d/.test(firstCandidate)) {
+                        name = firstCandidate;
+                    }
+                }
+            }
+
+            if (name) document.getElementById('ord-name').value = name;
+            if (phone) document.getElementById('ord-phone').value = phone;
+            if (address) document.getElementById('ord-address').value = address;
+            document.getElementById('ord-date').value = date;
+            document.getElementById('ord-time').value = time;
+            if (itemsText) document.getElementById('ord-items').value = itemsText;
+            document.getElementById('ord-amount').value = finalAmount;
+
+            showToast('Տեքստը վերլուծվեց։ Ստուգեք դաշտերը և սեղմեք «Ավելացնել պատվերը»', 'success');
+        }
+
+        function extractCurrencyNumber(str) {
+            const clean = String(str || '').replace(/[^\d]/g, '');
+            if (!clean) return null;
+            const num = parseInt(clean, 10);
+            return Number.isNaN(num) ? null : num;
+        }
+
+        // =========================================================================
+        // 3. ORDERS MANAGEMENT (ADD, EDIT, STATUS, DELETE, RENDER)
+        // =========================================================================
+        function handleOrderSubmit(e) {
+            e.preventDefault();
+            const editId = document.getElementById('edit-order-id').value;
+
+            const record = {
+                id: editId || ('order_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+                name: document.getElementById('ord-name').value.trim(),
+                phone: document.getElementById('ord-phone').value.trim(),
+                address: document.getElementById('ord-address').value.trim() || '—',
+                date: document.getElementById('ord-date').value,
+                time: document.getElementById('ord-time').value || '12:00',
+                items: document.getElementById('ord-items').value.trim(),
+                amount: Math.max(0, Number(document.getElementById('ord-amount').value) || 0),
+                status: document.getElementById('ord-status').value
+            };
+
+            if (!record.name || !record.phone || !record.items || !record.date) {
+                showToast('Լրացրեք պարտադիր դաշտերը (Անուն, Հեռախոս, Ամսաթիվ, Պատվեր)', 'warning');
+                return;
+            }
+
+            if (editId) {
+                const index = orders.findIndex(o => o.id === editId);
+                if (index !== -1) {
+                    orders[index] = record;
+                }
+                showToast('Պատվերը թարմացվեց', 'success');
+            } else {
+                orders.unshift(record);
+                showToast('Պատվերն ավելացվեց աղյուսակում', 'success');
+            }
+
+            persistData();
+            resetOrderForm();
+            renderAll();
+        }
+
+        function startEditOrder(id) {
+            const order = orders.find(o => o.id === id);
+            if (!order) return;
+
+            document.getElementById('edit-order-id').value = order.id;
+            document.getElementById('ord-name').value = order.name;
+            document.getElementById('ord-phone').value = order.phone;
+            document.getElementById('ord-address').value = order.address === '—' ? '' : order.address;
+            document.getElementById('ord-date').value = order.date;
+            document.getElementById('ord-time').value = order.time || '12:00';
+            document.getElementById('ord-items').value = order.items;
+            document.getElementById('ord-amount').value = order.amount;
+            document.getElementById('ord-status').value = order.status;
+
+            document.getElementById('order-form-heading').textContent = 'Խմբագրել ընտրված պատվերը';
+            document.getElementById('order-submit-label').textContent = 'Պահպանել փոփոխությունը';
+            document.getElementById('cancel-edit-order-btn').classList.remove('hidden');
+
+            document.getElementById('order-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function resetOrderForm() {
+            document.getElementById('order-form').reset();
+            document.getElementById('edit-order-id').value = '';
+            document.getElementById('ord-date').value = getTodayLocalISO();
+            document.getElementById('ord-time').value = '12:00';
+            document.getElementById('ord-amount').value = '';
+            document.getElementById('ord-status').value = 'pending';
+
+            document.getElementById('order-form-heading').textContent = '2. Ստուգեք/խմբագրեք դաշտերը և ավելացրեք պատվերը';
+            document.getElementById('order-submit-label').textContent = 'Ավելացնել պատվերը';
+            document.getElementById('cancel-edit-order-btn').classList.add('hidden');
+        }
+
+        function updateOrderStatus(id, newStatus) {
+            const order = orders.find(o => o.id === id);
+            if (!order) return;
+            order.status = newStatus;
+            persistData();
+            renderAll();
+            showToast('Կարգավիճակը թարմացվեց', 'info');
+        }
+
+        function deleteSingleOrder(id) {
+            orders = orders.filter(o => o.id !== id);
+            if (document.getElementById('edit-order-id').value === id) {
+                resetOrderForm();
+            }
+            persistData();
+            renderAll();
+            showToast('Պատվերը ջնջվեց', 'info');
+        }
+
+        function buildWhatsAppUrl(phone) {
+            let digits = String(phone || '').replace(/\D/g, '');
+            if (!digits) return 'https://wa.me/';
+            if (digits.startsWith('0') && digits.length === 9) {
+                digits = '374' + digits.slice(1);
+            } else if (digits.length === 8) {
+                digits = '374' + digits;
+            }
+            return `https://wa.me/${digits}`;
+        }
+
+        function renderOrders() {
+            const tbody = document.getElementById('orders-tbody');
+            const emptyState = document.getElementById('orders-empty-state');
+            const searchTerm = document.getElementById('order-search').value.trim().toLowerCase();
+            const statusFilter = document.getElementById('order-status-filter').value;
+
+            const filtered = filterByActivePeriod(orders).filter(o => {
+                const statusMatch = statusFilter === 'all' || o.status === statusFilter;
+                const searchMatch = !searchTerm ||
+                    (o.name && o.name.toLowerCase().includes(searchTerm)) ||
+                    (o.phone && o.phone.toLowerCase().includes(searchTerm)) ||
+                    (o.address && o.address.toLowerCase().includes(searchTerm)) ||
+                    (o.items && o.items.toLowerCase().includes(searchTerm));
+                return statusMatch && searchMatch;
+            });
+
+            filtered.sort((a, b) => `${b.date} ${b.time || ''}`.localeCompare(`${a.date} ${a.time || ''}`));
+            document.getElementById('orders-count-badge').textContent = filtered.length;
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            tbody.innerHTML = filtered.map(order => {
+                const badgeClass = {
+                    pending: 'bg-amber-50 text-amber-700 border-amber-200',
+                    completed: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                    cancelled: 'bg-rose-50 text-rose-700 border-rose-200'
+                }[order.status] || 'bg-slate-50 text-slate-700 border-slate-200';
+
+                const cleanTel = String(order.phone || '').replace(/[^\d+]/g, '');
+                const waLink = buildWhatsAppUrl(order.phone);
+
+                return `
+                <tr class="hover:bg-slate-50/90 transition">
+                    <td class="py-3.5 px-4 font-bold text-slate-900 whitespace-nowrap">${escapeHTML(order.name)}</td>
+                    <td class="py-3.5 px-4 whitespace-nowrap">
+                        <div class="flex items-center gap-2">
+                            <a href="tel:${escapeHTML(cleanTel)}" class="text-velora-700 hover:underline font-medium text-xs sm:text-sm flex items-center gap-1" title="Զանգահարել">
+                                <i class="fa-solid fa-phone text-[11px]"></i>
+                                <span>${escapeHTML(order.phone)}</span>
+                            </a>
+                            <a href="${waLink}" target="_blank" rel="noopener noreferrer" class="w-7 h-7 rounded-lg bg-emerald-100 hover:bg-emerald-600 text-emerald-700 hover:text-white flex items-center justify-center transition" title="Բացել WhatsApp-ը">
+                                <i class="fa-brands fa-whatsapp text-sm"></i>
+                            </a>
+                        </div>
+                    </td>
+                    <td class="py-3.5 px-4 text-slate-600 max-w-[190px]">
+                        <div class="truncate" title="${escapeHTML(order.address)}">${escapeHTML(order.address)}</div>
+                    </td>
+                    <td class="py-3.5 px-4 whitespace-nowrap text-slate-700">
+                        <div class="font-medium">${formatDateArm(order.date)}</div>
+                        <div class="text-xs text-slate-400">${escapeHTML(order.time || '')}</div>
+                    </td>
+                    <td class="py-3.5 px-4 text-slate-700 max-w-[220px]">
+                        <div class="line-clamp-2" title="${escapeHTML(order.items)}">${escapeHTML(order.items)}</div>
+                    </td>
+                    <td class="py-3.5 px-4 whitespace-nowrap font-bold text-slate-900">${formatAMD(order.amount)}</td>
+                    <td class="py-3.5 px-4 whitespace-nowrap">
+                        <select onchange="updateOrderStatus('${order.id}', this.value)" class="rounded-xl border px-2.5 py-1 text-xs font-semibold cursor-pointer outline-none ${badgeClass}">
+                            <option value="pending" ${order.status === 'pending' ? 'selected' : ''}>Սպասվող</option>
+                            <option value="completed" ${order.status === 'completed' ? 'selected' : ''}>Կատարված</option>
+                            <option value="cancelled" ${order.status === 'cancelled' ? 'selected' : ''}>Չեղարկված</option>
+                        </select>
+                    </td>
+                    <td class="py-3.5 px-4 whitespace-nowrap text-right">
+                        <div class="inline-flex items-center gap-1">
+                            ${order.status !== 'completed' ? `
+                                <button type="button" onclick="updateOrderStatus('${order.id}', 'completed')" class="px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white text-xs font-semibold transition cursor-pointer" title="Նշել Կատարված">
+                                    <i class="fa-solid fa-check"></i>
+                                </button>
+                            ` : ''}
+                            <button type="button" onclick="startEditOrder('${order.id}')" class="p-2 rounded-xl text-slate-500 hover:text-velora-700 hover:bg-velora-50 transition cursor-pointer" title="Խմբագրել">
+                                <i class="fa-solid fa-pen"></i>
+                            </button>
+                            <button type="button" onclick="deleteSingleOrder('${order.id}')" class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer" title="Ջնջել տողը">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        // =========================================================================
+        // 4. EXPENSES MANAGEMENT (ADD, DELETE, RENDER)
+        // =========================================================================
+        function handleExpenseSubmit(e) {
+            e.preventDefault();
+            const expenseRecord = {
+                id: 'exp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                desc: document.getElementById('exp-desc').value.trim(),
+                category: document.getElementById('exp-category').value,
+                amount: Math.max(0, Number(document.getElementById('exp-amount').value) || 0),
+                date: document.getElementById('exp-date').value
+            };
+
+            if (!expenseRecord.desc || !expenseRecord.date || expenseRecord.amount <= 0) {
+                showToast('Լրացրեք ծախսի նկարագրությունը, գումարը և ամսաթիվը', 'warning');
+                return;
+            }
+
+            expenses.unshift(expenseRecord);
+            persistData();
+            document.getElementById('expense-form').reset();
+            document.getElementById('exp-category').value = 'Նյութեր';
+            document.getElementById('exp-date').value = getTodayLocalISO();
+
+            showToast('Ծախսն ավելացվեց', 'success');
+            renderAll();
+        }
+
+        function deleteSingleExpense(id) {
+            expenses = expenses.filter(ex => ex.id !== id);
+            persistData();
+            renderAll();
+            showToast('Ծախսը ջնջվեց', 'info');
+        }
+
+        function renderExpenses() {
+            const tbody = document.getElementById('expenses-tbody');
+            const emptyState = document.getElementById('expenses-empty-state');
+            const filtered = filterByActivePeriod(expenses).sort((a, b) => b.date.localeCompare(a.date));
+
+            document.getElementById('expenses-count-badge').textContent = filtered.length;
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            tbody.innerHTML = filtered.map(exp => `
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="py-3 px-4 font-medium text-slate-800">${escapeHTML(exp.desc)}</td>
+                    <td class="py-3 px-4 whitespace-nowrap">
+                        <span class="bg-slate-100 text-slate-700 text-xs font-semibold px-2.5 py-1 rounded-lg">${escapeHTML(exp.category)}</span>
+                    </td>
+                    <td class="py-3 px-4 whitespace-nowrap text-slate-600">${formatDateArm(exp.date)}</td>
+                    <td class="py-3 px-4 whitespace-nowrap font-bold text-rose-600">${formatAMD(exp.amount)}</td>
+                    <td class="py-3 px-4 whitespace-nowrap text-right">
+                        <button type="button" onclick="deleteSingleExpense('${exp.id}')" class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer" title="Ջնջել ծախսը">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // =========================================================================
+        // 5. PERIOD FILTER & FINANCIAL KPIs
+        // =========================================================================
+        function setPeriod(period) {
+            activePeriod = period;
+            document.querySelectorAll('.period-btn').forEach(btn => {
+                btn.classList.remove('bg-velora-600', 'text-white', 'font-semibold');
+                btn.classList.add('bg-slate-100', 'text-slate-600', 'font-medium');
+            });
+
+            const activeBtn = document.getElementById(`btn-${period}`);
+            if (activeBtn) {
+                activeBtn.classList.remove('bg-slate-100', 'text-slate-600', 'font-medium');
+                activeBtn.classList.add('bg-velora-600', 'text-white', 'font-semibold');
+            }
+
+            renderAll();
+        }
+
+        function filterByActivePeriod(items) {
+            if (activePeriod === 'all') return items;
+
+            const now = new Date();
+            let targetYear = now.getFullYear();
+            let targetMonth = now.getMonth();
+
+            if (activePeriod === 'lastMonth') {
+                targetMonth -= 1;
+                if (targetMonth < 0) {
+                    targetMonth = 11;
+                    targetYear -= 1;
+                }
+            }
+
+            const prefix = `${targetYear}-${String(targetMonth + 1).padStart(2, '0')}`;
+            return items.filter(item => typeof item.date === 'string' && item.date.startsWith(prefix));
+        }
+
+        function updateKPIs() {
+            const periodOrders = filterByActivePeriod(orders);
+            const periodExpenses = filterByActivePeriod(expenses);
+
+            const completedOrders = periodOrders.filter(o => o.status === 'completed');
+            const pendingOrders = periodOrders.filter(o => o.status === 'pending');
+
+            const completedRevenue = completedOrders.reduce((sum, o) => sum + (Number(o.amount) || 0), 0);
+            const pendingAmount = pendingOrders.reduce((sum, o) => sum + (Number(o.amount) || 0), 0);
+            const totalExpenses = periodExpenses.reduce((sum, ex) => sum + (Number(ex.amount) || 0), 0);
+            const netProfit = completedRevenue - totalExpenses;
+
+            document.getElementById('kpi-revenue').textContent = formatAMD(completedRevenue);
+            document.getElementById('kpi-completed-count').textContent = `${completedOrders.length} կատարված պատվեր`;
+
+            document.getElementById('kpi-pending').textContent = formatAMD(pendingAmount);
+            document.getElementById('kpi-pending-count').textContent = `${pendingOrders.length} սպասվող պատվեր`;
+
+            document.getElementById('kpi-expenses').textContent = formatAMD(totalExpenses);
+            document.getElementById('kpi-expenses-count').textContent = `${periodExpenses.length} գրանցված ծախս`;
+
+            document.getElementById('kpi-profit').textContent = formatAMD(netProfit);
+        }
+
+        function renderAll() {
+            updateKPIs();
+            renderOrders();
+            renderExpenses();
+        }
+
+        // =========================================================================
+        // 6. RESET ALL (NO SAMPLE DATA RE-SEEDING), JSON BACKUP & EXCEL/CSV EXPORT
+        // =========================================================================
+        function openResetModal() {
+            document.getElementById('backup-menu').classList.add('hidden');
+            document.getElementById('reset-modal').classList.remove('hidden');
+        }
+
+        function closeResetModal() {
+            document.getElementById('reset-modal').classList.add('hidden');
+        }
+
+        function confirmResetAll() {
+            orders = [];
+            expenses = [];
+            memoryStore[ORDERS_STORAGE_KEY] = JSON.stringify([]);
+            memoryStore[EXPENSES_STORAGE_KEY] = JSON.stringify([]);
+
+            if (storageAvailable) {
+                try {
+                    window.localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify([]));
+                    window.localStorage.setItem(EXPENSES_STORAGE_KEY, JSON.stringify([]));
+                } catch (e) {
+                    // Fallback already applied in memoryStore
+                }
+            }
+
+            resetOrderForm();
+            clearWhatsAppInput();
+            closeResetModal();
+            renderAll();
+            showToast('Բոլոր տվյալները լիովին մաքրվեցին (0 պատվեր, 0 ծախս)', 'success');
+        }
+
+        function toggleBackupMenu(e) {
+            if (e) e.stopPropagation();
+            document.getElementById('backup-menu').classList.toggle('hidden');
+        }
+
+        document.addEventListener('click', (e) => {
+            const menu = document.getElementById('backup-menu');
+            if (menu && !menu.classList.contains('hidden') && !e.target.closest('#backup-menu')) {
+                menu.classList.add('hidden');
+            }
+        });
+
+        function exportJSON() {
+            const payload = {
+                brand: 'Velora Cleaning',
+                version: 1,
+                exportedAt: new Date().toISOString(),
+                orders,
+                expenses
+            };
+            downloadBlob(JSON.stringify(payload, null, 2), `velora_cleaning_backup_${getTodayLocalISO()}.json`, 'application/json');
+            document.getElementById('backup-menu').classList.add('hidden');
+            showToast('Պահուստային JSON ֆայլը արտահանվեց', 'success');
+        }
+
+        function importJSON(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (parsed && Array.isArray(parsed.orders) && Array.isArray(parsed.expenses)) {
+                        orders = parsed.orders;
+                        expenses = parsed.expenses;
+                        persistData();
+                        renderAll();
+                        showToast('Պահուստային տվյալները հաջողությամբ ներմուծվեցին', 'success');
+                    } else {
+                        showToast('JSON ֆայլի կառուցվածքը վավեր չէ', 'error');
+                    }
+                } catch (err) {
+                    showToast('Չհաջողվեց կարդալ JSON ֆայլը', 'error');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+            document.getElementById('backup-menu').classList.add('hidden');
+        }
+
+        function exportCSV() {
+            const statusMap = {
+                pending: 'Սպասվող',
+                completed: 'Կատարված',
+                cancelled: 'Չեղարկված'
+            };
+
+            let csv = '\uFEFF';
+            csv += 'ՊԱՏՎԵՐՆԵՐ\n';
+            csv += 'Անուն,Հեռախոս,Հասցե,Ամսաթիվ,Ժամ,Պատվեր (իրեր),Գումար (դրամ),Կարգավիճակ\n';
+
+            orders.forEach(o => {
+                csv += [
+                    csvCell(o.name),
+                    csvCell(o.phone),
+                    csvCell(o.address),
+                    csvCell(o.date),
+                    csvCell(o.time),
+                    csvCell(o.items),
+                    csvCell(o.amount),
+                    csvCell(statusMap[o.status] || o.status)
+                ].join(',') + '\n';
+            });
+
+            csv += '\nԾԱԽՍԵՐ\n';
+            csv += 'Նկարագրություն,Կատեգորիա,Ամսաթիվ,Գումար (դրամ)\n';
+
+            expenses.forEach(ex => {
+                csv += [
+                    csvCell(ex.desc),
+                    csvCell(ex.category),
+                    csvCell(ex.date),
+                    csvCell(ex.amount)
+                ].join(',') + '\n';
+            });
+
+            downloadBlob(csv, `velora_cleaning_report_${getTodayLocalISO()}.csv`, 'text/csv;charset=utf-8;');
+            showToast('Excel / CSV հաշվետվությունը ներբեռնվեց', 'success');
+        }
+
+        function csvCell(val) {
+            const s = String(val ?? '');
+            return `"${s.replace(/"/g, '""')}"`;
+        }
+
+        function downloadBlob(content, filename, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // =========================================================================
+        // 7. UTILITIES & TOAST NOTIFICATIONS
+        // =========================================================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+
+            const styles = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                warning: 'bg-amber-500 text-white',
+                info: 'bg-slate-800 text-white'
+            };
+            const icons = {
+                success: 'fa-circle-check',
+                error: 'fa-circle-exclamation',
+                warning: 'fa-triangle-exclamation',
+                info: 'fa-circle-info'
+            };
+
+            el.className = `${styles[type] || styles.info} px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 text-xs sm:text-sm font-medium pointer-events-auto fade-in`;
+            el.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} text-base shrink-0"></i><span>${escapeHTML(message)}</span>`;
+
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(-4px)';
+                el.style.transition = 'all 0.2s ease';
+                setTimeout(() => el.remove(), 220);
+            }, 3000);
+        }
+
+        function getTodayLocalISO() {
+            return toLocalISO(new Date());
+        }
+
+        function toLocalISO(dateObj) {
+            const tzOffsetMs = dateObj.getTimezoneOffset() * 60000;
+            return new Date(dateObj.getTime() - tzOffsetMs).toISOString().split('T')[0];
+        }
+
+        function formatDateArm(isoDate) {
+            if (!isoDate || typeof isoDate !== 'string') return '';
+            const parts = isoDate.split('-');
+            if (parts.length !== 3) return isoDate;
+            return `${parts[2]}.${parts[1]}.${parts[0]}`;
+        }
+
+        function formatAMD(amount) {
+            return Number(amount || 0).toLocaleString('en-US') + ' դրամ';
+        }
+
+        function escapeHTML(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // Boot application with zero pre-populated sample data
+        document.addEventListener('DOMContentLoaded', () => {
+            const todayISO = getTodayLocalISO();
+            document.getElementById('ord-date').value = todayISO;
+            document.getElementById('exp-date').value = todayISO;
+
+            checkStorageAvailability();
+            loadPersistedData();
+            setPeriod('thisMonth');
+        });
+    </script>
+</body>
+</html>
